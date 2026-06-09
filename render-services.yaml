@@ -1,0 +1,64 @@
+services:
+  - type: web
+    name: signal-websocket
+    env: docker
+    repo: https://github.com/YOUR_USERNAME/signal-dashboard.git
+    branch: main
+    dockerfile: ./Dockerfile
+    startCommand: python websocket_server.py
+    plan: starter
+    envVars:
+      - key: REDIS_HOST
+        value: redis-signal.internal
+      - key: REDIS_PORT
+        value: 6379
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: kafka-signal.internal:9092
+      - key: PORT
+        value: 8000
+      - key: ENV
+        value: production
+      - key: POLL_INTERVAL
+        value: 1
+
+  - type: web
+    name: signal-kafka-consumer
+    env: docker
+    repo: https://github.com/YOUR_USERNAME/signal-dashboard.git
+    branch: main
+    dockerfile: ./Dockerfile
+    startCommand: python kafka_consumer.py
+    plan: starter
+    envVars:
+      - key: REDIS_HOST
+        value: redis-signal.internal
+      - key: REDIS_PORT
+        value: 6379
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: kafka-signal.internal:9092
+      - key: KAFKA_TOPIC
+        value: signal_stream
+      - key: KAFKA_GROUP
+        value: signal-consumer-group
+      - key: SIGNAL_TTL
+        value: 300
+
+  - type: web
+    name: signal-dashboard
+    env: docker
+    repo: https://github.com/YOUR_USERNAME/signal-dashboard.git
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run dashboard_ws.py --server.port 8501
+    plan: starter
+    envVars:
+      - key: WS_URL
+        value: wss://signal-websocket.onrender.com/ws
+      - key: STREAMLIT_SERVER_PORT
+        value: 8501
+      - key: STREAMLIT_SERVER_ADDRESS
+        value: 0.0.0.0
+
+databases:
+  - name: redis-signal
+    version: 7

@@ -1,0 +1,34 @@
+name: signal-realtime-dashboard
+
+services:
+  websocket:
+    image: ${RENDER_REGISTRY_HOST}/websocket-signal:latest
+    envVars:
+      - key: REDIS_HOST
+        value: ${REDIS_HOST}
+      - key: REDIS_PORT
+        value: ${REDIS_PORT}
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: ${KAFKA_BOOTSTRAP_SERVERS}
+      - key: PORT
+        value: 8000
+    healthCheckPath: /health
+    autoDeploy: true
+
+  kafka_consumer:
+    image: ${RENDER_REGISTRY_HOST}/kafka-consumer:latest
+    envVars:
+      - key: REDIS_HOST
+        value: ${REDIS_HOST}
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: ${KAFKA_BOOTSTRAP_SERVERS}
+    autoDeploy: true
+
+  dashboard:
+    image: ${RENDER_REGISTRY_HOST}/dashboard:latest
+    envVars:
+      - key: WS_URL
+        value: wss://websocket-signal.onrender.com/ws
+      - key: STREAMLIT_SERVER_PORT
+        value: 8501
+    autoDeploy: true
